@@ -1,729 +1,1103 @@
 import React, { useState, useMemo } from "react";
 
 // ============================================================================
-// 1. CURATED EVIDENCE LOG (ENGLISH + HINGLISH)
+// 1. CURATED VOICE-OF-CUSTOMER CORPUS (WITH RATINGS, HINGLISH & ENGLISH)
 // ============================================================================
 const EVIDENCE_RECORDS = [
   {
     id: "UC-101",
+    rating: 1,
+    sentiment: "Negative",
     lang: "Hinglish",
     category: "AC & Appliance Repair",
-    stage: "Quote & Checkout",
     friction: "Hidden Extra Charges",
-    sentiment: "Negative",
     quote:
       "App pe ₹599 dikhaya tha, par technician ghar aake bola gas top-up aur valve ke ₹1,800 extra lagenge. Agli baar local wale ko bulaunga.",
-    source: "Play Store Review (Pune)",
+    source: "Play Store • Pune",
   },
   {
     id: "UC-102",
+    rating: 5,
+    sentiment: "Positive",
     lang: "Hinglish",
     category: "Home Deep Cleaning",
-    stage: "Post-Service Rebook",
     friction: "Same-Pro Continuity",
-    sentiment: "Positive",
     quote:
       "Bhaiya ne sofa aur kitchen ekdum chamka diya! Agar app mein 'Book Same Professional' ka direct button hota toh 2 mahine baad wapas wahi book karta.",
-    source: "Reddit r/IndianStartups",
+    source: "Reddit • r/IndianStartups",
   },
   {
     id: "UC-103",
+    rating: 2,
+    sentiment: "Negative",
     lang: "English",
     category: "Salon & Grooming",
-    stage: "Slot Selection",
     friction: "Weekend Slot Scarcity",
-    sentiment: "Negative",
     quote:
       "Tried repeating my monthly haircut on Saturday morning—zero slots available until Tuesday. Ended up walking into a nearby salon instead.",
-    source: "App Store Review (Bengaluru)",
+    source: "App Store • Bengaluru",
   },
   {
     id: "UC-104",
+    rating: 2,
+    sentiment: "Negative",
     lang: "Hinglish",
     category: "Plumbing & Electrical",
-    stage: "Execution & Trust",
     friction: "Rate Card Transparency",
-    sentiment: "Negative",
     quote:
       "Spare part ka price bill mein clear nahi tha. Chote kaam ke liye baar-baar inspection fee dena irritating lagta hai.",
-    source: "X / Twitter Complaint",
+    source: "X / Twitter • Mumbai",
   },
   {
     id: "UC-105",
+    rating: 5,
+    sentiment: "Positive",
     lang: "English",
     category: "Pest Control",
-    stage: "90-Day Reminder",
-    friction: "Proactive Maintenance Nudge",
-    sentiment: "Positive",
+    friction: "75-Day Maintenance Nudge",
     quote:
       "Cockroach gel treatment works great for 3 months, but I always forget when to rebook until they come back. A timely 75-day reminder would help.",
-    source: "Trustpilot Review",
+    source: "Trustpilot • Hyderabad",
   },
   {
     id: "UC-106",
+    rating: 4,
+    sentiment: "Positive",
     lang: "Hinglish",
     category: "AC & Appliance Repair",
-    stage: "Post-Service Rebook",
     friction: "1-Tap Repeat Flow",
-    sentiment: "Positive",
     quote:
       "Har 3 mahine mein AC filter clean karwana padta hai. Purani booking se 1-click repeat ka option front screen pe hona chahiye.",
-    source: "Play Store Review (Mumbai)",
+    source: "Play Store • Delhi NCR",
   },
   {
     id: "UC-107",
+    rating: 1,
+    sentiment: "Negative",
     lang: "English",
     category: "Sofa & Carpet Cleaning",
-    stage: "Quote & Checkout",
     friction: "Scope & Quote Lock",
-    sentiment: "Negative",
     quote:
       "Booked 5-seater sofa cleaning, technician said fabric type needs 'shampoo upgrade' costing 40% more. Feels like bait-and-switch.",
-    source: "Reddit r/Bangalore",
+    source: "Reddit • r/Bangalore",
   },
   {
     id: "UC-108",
+    rating: 1,
+    sentiment: "Negative",
     lang: "Hinglish",
     category: "Salon & Grooming",
-    stage: "Slot Selection",
-    friction: "Last-Minute Reschedule",
-    sentiment: "Negative",
+    friction: "Last-Minute Pro Cancel",
     quote:
       "Slot confirm hone ke 30 min pehle pro ne cancel kar diya. Function ke time pe aisa hota hai toh bharosa toot jaata hai.",
-    source: "Play Store Review (Delhi NCR)",
+    source: "Play Store • Pune",
   },
 ];
 
 // ============================================================================
-// 2. OPPORTUNITY SIZING MATRIX (CORE CATEGORIES - 90-DAY REPEAT)
+// 2. OPPORTUNITY LEVERS (ZERO-DISCOUNT, ZERO-PAY-CHANGE)
 // ============================================================================
-const OPPORTUNITY_MATRIX = [
+const LEVERS = [
   {
-    lever: "Quote Trust & Upfront Rate-Card Lock",
-    hindiLabel: "Rate-Card aur Extra Charge Transparency",
-    addressableShare: "34%",
-    biasMultiplier: "1.35x (Complaint Skew)",
-    expectedLift: "+3.4% to +4.2%",
-    priority: "P0 — Highest Impact",
+    title: "Upfront Rate-Card & Quote Lock",
+    hinglishSub: "Checkout pe hi spare parts aur gas charge ka clear price band",
+    share: 34,
+    multiplier: "1.35x Complaint Cap",
+    lift: "+3.8%",
+    liftRange: "+3.4% to +4.2%",
+    color: "#0f766e",
   },
   {
-    lever: "1-Tap Same-Pro Rebooking & Smart 75-Day Nudge",
-    hindiLabel: "Same Technician Repeat aur Timely Reminder",
-    addressableShare: "29%",
-    biasMultiplier: "2.10x (Silent Churn)",
-    expectedLift: "+2.8% to +3.5%",
-    priority: "P0 — Core Habit Loop",
+    title: "1-Tap Same-Pro Rebook + Day-75 Nudge",
+    hinglishSub: "Home screen pe 'Book Same Technician' card + smart reminder",
+    share: 29,
+    multiplier: "2.10x Silent Churn",
+    lift: "+3.1%",
+    liftRange: "+2.8% to +3.5%",
+    color: "#1d4ed8",
   },
   {
-    lever: "Slot Reliability & Backup Pro Guarantee",
-    hindiLabel: "Time Slot Guarantee (No Last-Minute Cancel)",
-    addressableShare: "22%",
-    biasMultiplier: "1.45x",
-    expectedLift: "+1.6% to +2.1%",
-    priority: "P1 — Trust Guardrail",
+    title: "Backup Pro Slot Guarantee",
+    hinglishSub: "Peak weekend slots pe auto-backup partner taaki cancel na ho",
+    share: 22,
+    multiplier: "1.45x Reliability",
+    lift: "+1.8%",
+    liftRange: "+1.6% to +2.1%",
+    color: "#b45309",
   },
   {
-    lever: "Post-Service Checklist & Maintenance Log",
-    hindiLabel: "Service History aur Next Due Date Card",
-    addressableShare: "15%",
-    biasMultiplier: "1.80x",
-    expectedLift: "+1.1% to +1.5%",
-    priority: "P2 — Retention Polish",
+    title: "Digital Service Log & Next-Due Card",
+    hinglishSub: "Pichli service ki warranty aur next due date ka simple tracker",
+    share: 15,
+    multiplier: "1.80x Recall",
+    lift: "+1.3%",
+    liftRange: "+1.1% to +1.5%",
+    color: "#6d28d9",
   },
 ];
 
 // ============================================================================
-// 3. THE 8 CORE CASE QUESTIONS (QUICK PROMPTS IN ENGLISH & HINGLISH)
+// 3. GUARDRAILS & SCOPE RULES
 // ============================================================================
-const PRESET_QUESTIONS = [
+const GUARDRAILS = [
   {
-    label: "Q1: Core Repeat Drivers",
-    prompt: "Q1: What are the top 3 drivers stopping 90-day repeat bookings in core categories?",
+    metric: "Quote Variance",
+    target: "≤ 15%",
+    why: "Stops post-inspection bill shock between app estimate & final invoice",
   },
   {
-    label: "Q2: Hinglish Mein Samjhao",
-    prompt: "Q2: Customers 90 days mein repeat booking kyun nahi kar rahe? Hinglish mein simple points mein batao.",
+    metric: "CSAT Floor & Redo Rate",
+    target: "≥ 4.7★",
+    why: "Ensures faster 1-tap rebooking never compromises service quality",
   },
   {
-    label: "Q3: Bias Adjustment Math",
-    prompt: "Q3: How do we correct public review bias (angry complaint skew vs silent churn) in our sizing?",
+    metric: "90-Day Nudge Opt-Out",
+    target: "< 2.0%",
+    why: "Prevents Day-45 & Day-75 repeat reminders from feeling spammy",
   },
   {
-    label: "Q4: 42% Baseline Sizing",
-    prompt: "Q4: Starting from our 42% 90-day repeat baseline, how much lift can we realistically achieve without discounts?",
+    metric: "Customer Cancellation Rate",
+    target: "Flat / ↓",
+    why: "Verifies that quick slot nudges don't trigger low-intent bookings",
   },
   {
-    label: "Q5: No-Discount Solutions",
-    prompt: "Q5: Give concrete product solutions that increase repeat bookings without changing pricing, discounts, or partner pay.",
-  },
-  {
-    label: "Q6: Guardrail Metrics",
-    prompt: "Q6: Which guardrail metrics must we track so repeat growth doesn't hurt CSAT or increase cancellations?",
-  },
-  {
-    label: "Q7: Cohort Breakdown",
-    prompt: "Q7: How does 90-day repeat behavior differ between Salon/Cleaning vs AC/Appliance repair cohorts?",
-  },
-  {
-    label: "Q8: A/B Experiment Plan",
-    prompt: "Q8: Design a 6-week A/B test plan to validate the 1-Tap Same-Pro Rebook + Quote Lock feature.",
+    metric: "Repeat AOV Floor",
+    target: "≥ ₹850",
+    why: "Confirms organic repeat growth with zero discounting or price cuts",
   },
 ];
 
 // ============================================================================
-// 4. SMART OFFLINE / FALLBACK KNOWLEDGE ENGINE (ENGLISH + HINGLISH)
+// 4. QUICK PROMPTS (8 CASE QUESTIONS + DATA QUERIES)
 // ============================================================================
-function generateSmartFallback(question) {
-  const q = question.toLowerCase();
+const QUICK_PROMPTS = [
+  { short: "Q1: Top Drivers", full: "Q1: What are the top 3 drivers stopping 90-day repeat bookings?" },
+  { short: "Q2: Hinglish Summary", full: "Q2: Customers repeat kyun nahi kar rahe? Hinglish mein samjhao." },
+  { short: "Q3: Bias Math", full: "Q3: How do we adjust for public review bias (complaint skew vs silent churn)?" },
+  { short: "Q4: 42% → 50% Math", full: "Q4: Starting from 42% baseline, how do we reach ~50% repeat without discounts?" },
+  { short: "Q5: Product Fixes", full: "Q5: Give concrete product solutions under zero-discount and zero-partner-pay rules." },
+  { short: "Q6: Guardrails", full: "Q6: Which guardrail metrics protect CSAT and quote trust?" },
+  { short: "Q7: Cohort Split", full: "Q7: How do Salon/Cleaning cohorts differ from AC/Appliance repair cohorts?" },
+  { short: "Q8: A/B Test Plan", full: "Q8: Design a 6-week A/B experiment to validate Same-Pro Rebook + Quote Lock." },
+  { short: "Highest Reviews", full: "Which are the highest rated reviews and what do customers love?" },
+  { short: "Negative & Pain Points", full: "Give a summary of all negative reviews and top customer pain points." },
+];
+
+// ============================================================================
+// 5. DATA-AWARE LOCAL ENGINE (ANSWERS GENERAL, REVIEW & Q1–Q8 QUERIES)
+// ============================================================================
+function getEngineResponse(query, forceHinglish) {
+  const q = query.toLowerCase();
   const isHinglish =
-    /\b(kya|kyun|kaise|batao|samjhao|mein|hai|nahi|kar|liye|ka|ki|ke|aur|wala|bhai|yaar)\b/.test(q);
+    forceHinglish ||
+    /\b(kya|kyun|kaise|batao|samjhao|mein|hai|nahi|kar|liye|ka|ki|ke|aur|wala|bhai|sabse|accha|kharab)\b/.test(q);
 
-  if (isHinglish) {
-    if (q.includes("q1") || q.includes("driver") || q.includes("kyun") || q.includes("reason")) {
-      return `**90-Day Repeat Na Hone Ke 3 Sabse Bade Reasons (Hinglish Summary):**\n\n1. **Quote Surprise (Extra Charges):** App pe ₹599 dikhta hai, par ghar aake technician gas ya spare parts ke ₹1,500+ extra maangta hai. Trust wahin toot jaata hai.\n2. **Same-Pro Rebook Missing:** Jab customer ko koi accha technician milta hai, toh next time wahi same person book karne ka 1-tap option front pe nahi dikhta.\n3. **Slot & Reminder Gap:** AC servicing ya pest control har 75–90 din mein chahiye hota hai, par timely reminder aur weekend slot availability kam hone se user local vendor ke paas chala jaata hai.`;
-    }
-    if (q.includes("guardrail") || q.includes("q6")) {
-      return `**Zaroori Guardrail Metrics (Taaki Growth Ke Saath Quality Na Gire):**\n\n• **Quote Variance <= 15%:** Final bill aur initial estimate mein 15% se zyada gap nahi hona chahiye.\n• **CSAT Floor >= 4.7★:** Repeat nudges badhane ke baad bhi service rating 4.7 se neeche nahi girni chahiye.\n• **Notification Opt-Out < 2%:** 90-day reminders spammy nahi hone chahiye.\n• **Customer Cancellation Rate:** Slot lock ke baad cancellations flat ya kam rehne chahiye.`;
-    }
-    return `**UC Repeat Engine Insight (Hinglish):**\n\nHamare **42% baseline** ko **~50–51%** tak le jaane ke liye (bina kisi discount ya partner pay change ke), humein 3 product levers pe focus karna hoga:\n\n1. **Upfront Rate-Card Lock:** Checkout pe common add-ons (gas top-up, spare parts) ka clear range dikhana taaki ghar pe jhagda na ho.\n2. **1-Tap 'Book Same Pro' Card:** Home screen pe pichli successful booking ka direct repeat button aur 75-day maintenance reminder.\n3. **Backup Pro Slot Guarantee:** High-demand weekends pe auto-backup partner assign karna taaki last-minute cancellation zero ho.`;
+  const positives = EVIDENCE_RECORDS.filter((r) => r.sentiment === "Positive");
+  const negatives = EVIDENCE_RECORDS.filter((r) => r.sentiment === "Negative");
+  const fiveStar = EVIDENCE_RECORDS.filter((r) => r.rating === 5);
+  const oneStar = EVIDENCE_RECORDS.filter((r) => r.rating === 1);
+
+  // A. HIGHEST / POSITIVE REVIEWS QUERY
+  if (
+    q.includes("highest") ||
+    q.includes("best review") ||
+    q.includes("top review") ||
+    q.includes("5 star") ||
+    q.includes("positive") ||
+    q.includes("love") ||
+    q.includes("sabse accha")
+  ) {
+    const items = fiveStar
+      .map((r) => `• **[${r.id} • ${r.rating}★ • ${r.category}]:** “${r.quote}” _(${r.source})_`)
+      .join("\n");
+
+    return isHinglish
+      ? `**Sabse Highest Rated (5★) Reviews aur Customer Feedback:**\n\nTotal **${positives.length} positive reviews** mein se yeh top **5★ reviews** hain:\n\n${items}\n\n**Key Takeaway (Hinglish):** Customers service quality se khush hain, bas unhe **'Book Same Professional'** button aur **75-day reminder** chahiye.`
+      : `**Highest-Rated Reviews (5★ Top Performers):**\n\nOut of **${positives.length} positive records** (avg **4.7★**), here are the highest-rated **5★ reviews**:\n\n${items}\n\n**What Customers Love & Request:** High service satisfaction when quality is delivered—customers actively ask for a **1-Tap Same-Pro Rebook button** and **proactive 75-day maintenance reminders**.`;
   }
 
+  // B. NEGATIVE REVIEWS / PAIN POINTS / SUMMARY QUERY
+  if (
+    q.includes("negative") ||
+    q.includes("pain") ||
+    q.includes("painpoint") ||
+    q.includes("pain point") ||
+    q.includes("complaint") ||
+    q.includes("worst") ||
+    q.includes("lowest") ||
+    q.includes("1 star") ||
+    q.includes("problem") ||
+    q.includes("kharab") ||
+    (q.includes("summary") && !q.includes("q2"))
+  ) {
+    const negList = negatives
+      .map((r) => `• **[${r.id} • ${r.rating}★ • ${r.friction}]:** “${r.quote}”`)
+      .join("\n");
+
+    return isHinglish
+      ? `**Negative Reviews Summary & Top Pain Points (${negatives.length}/${EVIDENCE_RECORDS.length} Records):**\n\n**Top 3 Customer Pain Points:**\n1. **Hidden Extra Charges & Quote Shock (UC-101, UC-104, UC-107):** App pe ₹599 dikhta hai par ghar aake gas, shampoo upgrade ya spare parts ke extra paise maange jaate hain.\n2. **Weekend Slot Scarcity (UC-103):** Saturday/Sunday ko salon slots nahi milte.\n3. **Last-Minute Cancellation (UC-108):** Slot se 30 min pehle technician cancel kar deta hai.\n\n**Sabhi Negative & 1★ Reviews:**\n${negList}`
+      : `**Negative Reviews Summary & Core Pain Points (${negatives.length} of ${EVIDENCE_RECORDS.length} Records):**\n\n**Top 3 Customer Pain Points:**\n1. **Post-Inspection Quote Shock & Hidden Add-Ons (3 records — UC-101, UC-104, UC-107):** Technicians quote 40%–300% extra on-site for gas top-ups, spare parts, or fabric upgrades.\n2. **Weekend Slot Scarcity (UC-103):** Zero Saturday morning availability pushes Salon users to local walk-ins.\n3. **Last-Minute Partner Cancellations (UC-108):** Cancellations 30 minutes before scheduled slots break trust.\n\n**All Negative Evidence (${oneStar.length} are 1★ Critical):**\n${negList}`;
+  }
+
+  // C. HINGLISH-ONLY REVIEWS QUERY
+  if (q.includes("hinglish review") || q.includes("hindi review") || q.includes("fetch hinglish")) {
+    const hinglishRecs = EVIDENCE_RECORDS.filter((r) => r.lang === "Hinglish");
+    const list = hinglishRecs
+      .map((r) => `• **[${r.id} • ${r.rating}★ • ${r.category}]:** “${r.quote}”`)
+      .join("\n");
+    return `**Fetched ${hinglishRecs.length} Hinglish Customer Records:**\n\n${list}`;
+  }
+
+  // D. ALL REVIEWS / DATASET OVERVIEW
+  if (q.includes("all review") || q.includes("how many review") || q.includes("dataset") || q.includes("overview")) {
+    const avg = (
+      EVIDENCE_RECORDS.reduce((acc, r) => acc + r.rating, 0) / EVIDENCE_RECORDS.length
+    ).toFixed(1);
+    return `**Dataset Overview (${EVIDENCE_RECORDS.length} Total Reviews):**\n\n• **Average Rating:** ${avg}★\n• **Positive Reviews:** ${positives.length} (includes ${fiveStar.length} five-star reviews)\n• **Negative Reviews:** ${negatives.length} (includes ${oneStar.length} one-star reviews)\n• **Language Split:** 5 Hinglish records, 3 English records\n• **Top Friction Theme:** Hidden Extra Charges & Rate-Card Transparency (34% share)`;
+  }
+
+  // E. SPECIFIC CASE QUESTIONS Q3–Q8
   if (q.includes("q3") || q.includes("bias")) {
-    return `**Correcting Public Feedback Bias (Q3):**\n\n• **Complaint Skew (1.35x weight):** Public reviews over-index on acute failures like surprise add-on charges or cancellations. We cap their weight so we don't over-engineer edge cases.\n• **Silent Churn Multiplier (2.10x weight):** Happy users who simply forget to rebook at Day 75 rarely leave reviews. We apply a 2.1x multiplier to passive friction signals (like missing same-pro rebook or reminder gaps) validated against internal funnel drop-offs.`;
-  }
-  if (q.includes("q4") || q.includes("42%") || q.includes("sizing") || q.includes("math")) {
-    return `**Opportunity Sizing Math from 42% Baseline (Q4):**\n\n• **Current Baseline:** 42.0% of core-category users make a non-warranty, non-refunded repeat booking within 90 days.\n• **Lever 1 (Quote Trust & Rate-Card Lock):** +3.4% to +4.2% lift by reducing post-inspection drop-offs.\n• **Lever 2 (1-Tap Same-Pro + Day-75 Nudge):** +2.8% to +3.5% lift by capturing high-CSAT cohorts.\n• **Lever 3 (Slot Reliability):** +1.6% to +2.1% lift.\n• **Net Realistic Target:** **49.8% to 51.8% (+7.8% to +9.8% absolute lift)** with zero discounting.`;
-  }
-  if (q.includes("q6") || q.includes("guardrail")) {
-    return `**5 Mandatory Guardrail Metrics (Q6):**\n\n1. **Quote Variance (<= 15%):** Tracks gap between checkout estimate and final invoice.\n2. **CSAT Floor (>= 4.7★) & Defect/Redo Rate:** Ensures faster rebooking doesn't dilute service quality.\n3. **90-Day Notification Opt-Out (< 2.0%):** Protects push/WhatsApp channel health.\n4. **Customer Cancellation Rate:** Monitors whether aggressive slot nudges cause speculative bookings.\n5. **Repeat AOV Floor:** Confirms repeat orders maintain healthy basket size without artificial discounting.`;
-  }
-  if (q.includes("q7") || q.includes("cohort")) {
-    return `**Cohort Breakdown: Scheduled Habit vs. Break-Fix (Q7):**\n\n• **Habit Cohorts (Salon, Home Cleaning):** Natural 30–60 day cycle; baseline repeat is ~48%. Biggest blocker is weekend slot scarcity and wanting the exact same beautician/cleaner.\n• **Maintenance/Repair Cohorts (AC, Plumbing, Appliances):** Baseline repeat is ~35%. Biggest blocker is price anxiety ("will the technician inflate the quote?") and forgetting periodic servicing at Day 75–90.`;
-  }
-  if (q.includes("q8") || q.includes("test") || q.includes("experiment") || q.includes("a/b")) {
-    return `**6-Week A/B Experiment Plan (Q8):**\n\n• **Population:** Core-category users completing an anchor booking with CSAT >= 4★ (excluding InstaHelp, redos, warranty, refunds).\n• **Split:** 50% Control vs. 50% Treatment (1-Tap Same-Pro Home Card + Standardized Rate-Card Preview + Day-75 Smart Nudge).\n• **Duration:** 2 weeks enrollment + 90-day observation window (early readout at Day 30 & Day 60).\n• **Primary Metric:** 90-day non-refunded repeat booking rate.\n• **Guardrails:** Quote variance <= 15%, CSAT >= 4.7★, Opt-out < 2%.`;
+    return isHinglish
+      ? `**Public Review Bias Kaise Fix Kiya (Q3 — Hinglish):**\n\n• **Complaint Skew (1.35x Cap):** Log gussa hone par Play Store pe review likhte hain (jaise extra gas charge). Hum isko 1.35x pe cap karte hain taaki data skew na ho.\n• **Silent Churn (2.10x Multiplier):** Jo customers khush hain par Day-75 pe rebook karna bhool jaate hain, woh review nahi likhte. Unke liye 2.10x multiplier lagaya hai.`
+      : `**Correcting Public Feedback Bias (Q3):**\n\n• **Complaint Skew (1.35x Cap):** Angry users over-index on public reviews (e.g., surprise add-ons). Capping at 1.35x prevents over-weighting vocal edge cases.\n• **Silent Churn Multiplier (2.10x Multiplier):** Satisfied users who forget to rebook at Day 75 rarely post reviews. We apply a 2.10x weight to passive recall friction validated against funnel drop-offs.`;
   }
 
-  return `**Core Discovery Synthesis (Q1 & Q5 — Zero-Discount Strategy):**\n\nTo move 90-day repeat bookings from **42% to ~50%** without touching pricing, discounts, or partner payouts:\n\n1. **Upfront Rate-Card & Scope Lock:** Show standardized part/add-on price bands before checkout to eliminate post-inspection quote shock.\n2. **1-Tap Same-Pro Rebook:** Surface a persistent "Rebook [Partner Name]" card on the home screen for 4.8★+ completed jobs.\n3. **Lifecycle Maintenance Nudges:** Trigger personalized Day-45 (Salon/Cleaning) and Day-75 (AC/Pest Control) reminders tied to past service logs.`;
+  if (q.includes("q4") || q.includes("42%") || q.includes("math") || q.includes("sizing")) {
+    return isHinglish
+      ? `**42% Se 50.4% Ka Sizing Math (Q4 — Hinglish):**\n\n• **Abhi Ka Baseline:** 42.0% core users 90 din mein repeat karte hain (redos & refunds hatakar).\n• **Quote & Rate-Card Lock:** +3.8% lift\n• **1-Tap Same-Pro + Day-75 Reminder:** +3.1% lift\n• **Backup Pro Slot Guarantee:** +1.8% lift\n• **Total Target:** **50.4% (+8.4% lift)** bina kisi discount ke.`
+      : `**42% → 50.4% Opportunity Sizing Math (Q4):**\n\n• **Current Baseline:** 42.0% 90-day repeat rate (excluding InstaHelp, redos, warranty & refunds).\n• **Upfront Rate-Card Lock:** +3.8% lift\n• **1-Tap Same-Pro + Day-75 Nudge:** +3.1% lift\n• **Backup Pro Slot Guarantee:** +1.8% lift\n• **Projected Total:** **50.4% (+8.4% net lift)** with zero discounting.`;
+  }
+
+  if (q.includes("q6") || q.includes("guardrail")) {
+    return isHinglish
+      ? `**5 Zaroori Guardrails (Q6 — Hinglish):**\n\n1. **Quote Variance ≤ 15%:** App estimate aur final bill mein zyada farak nahi hona chahiye.\n2. **CSAT Floor ≥ 4.7★:** Repeat badhane ke chakkar mein service quality nahi girni chahiye.\n3. **Opt-Out Rate < 2%:** WhatsApp/Push reminders irritating nahi hone chahiye.\n4. **Customer Cancellations:** Flat ya kam rehne chahiye.\n5. **Repeat AOV ≥ ₹850:** Bina discount ke healthy order value maintain honi chahiye.`
+      : `**5 Mandatory Guardrail Metrics (Q6):**\n\n1. **Quote Variance ≤ 15%:** Caps discrepancy between checkout estimate and final invoice.\n2. **CSAT Floor ≥ 4.7★:** Protects service quality as repeat velocity scales.\n3. **Notification Opt-Out < 2.0%:** Keeps Day-45 and Day-75 nudges high-signal.\n4. **Customer Cancellation Rate:** Ensures nudges don't drive speculative bookings.\n5. **Repeat AOV Floor ≥ ₹850:** Confirms organic repeat without price erosion.`;
+  }
+
+  if (q.includes("q7") || q.includes("cohort")) {
+    return isHinglish
+      ? `**Cohort Comparison (Q7 — Hinglish):**\n\n• **Habit Categories (Salon, Cleaning):** Baseline ~48% hai. Yahan weekend slot milna aur **same beautician/cleaner** milna sabse bada factor hai.\n• **Repair Categories (AC, Plumbing):** Baseline ~35% hai. Yahan **hidden extra charges ka darr** aur 75-day maintenance bhool jaana main blockers hain.`
+      : `**Cohort Breakdown: Habit vs. Break-Fix (Q7):**\n\n• **Habit Cohorts (Salon, Home Cleaning — ~48% baseline):** Driven by 30–60 day routines; primary friction is weekend slot availability and same-partner continuity.\n• **Maintenance/Repair Cohorts (AC, Plumbing — ~35% baseline):** Primary friction is post-inspection quote anxiety and forgetting 75-day preventive maintenance.`;
+  }
+
+  if (q.includes("q8") || q.includes("test") || q.includes("experiment")) {
+    return isHinglish
+      ? `**6-Week A/B Test Plan (Q8 — Hinglish):**\n\n• **Users:** Jin customers ne core service complete ki hai aur 4★+ rating di hai.\n• **Groups:** 50% Control vs 50% Treatment (Same-Pro Card + Clear Rate Card + Day-75 Reminder).\n• **Success Metric:** 90-day non-refunded repeat booking rate.\n• **Guardrails:** CSAT ≥ 4.7★ aur Quote Variance ≤ 15%.`
+      : `**6-Week A/B Experiment Design (Q8):**\n\n• **Eligible Cohort:** Core-category anchor completions with CSAT ≥ 4★ (excluding redos, warranty, refunds).\n• **Split:** 50% Control vs. 50% Treatment (Rate-Card Preview + 1-Tap Same-Pro Card + Day-75 Nudge).\n• **Primary Metric:** 90-day non-refunded repeat booking rate.\n• **Guardrails:** Quote variance ≤ 15%, CSAT ≥ 4.7★, Opt-out < 2%.`;
+  }
+
+  // F. DEFAULT Q1 / Q2 / Q5 SYNTHESIS
+  return isHinglish
+    ? `**90-Day Repeat Growth Ka Core Plan (Q1, Q2 & Q5 — Hinglish):**\n\nBina discount aur bina partner pay badle **42% se 50.4%** repeat laane ke 3 main steps:\n\n1. **Upfront Rate-Card Lock (+3.8%):** Checkout pe hi spare parts aur gas top-up ka clear price dikhao taaki ghar pe surprise bill na aaye.\n2. **1-Tap 'Book Same Pro' (+3.1%):** Home screen pe pichle trusted technician ko 1-click mein wapas book karne ka card aur Day-75 reminder.\n3. **Backup Pro Guarantee (+1.8%):** Weekend slots pe auto-backup partner taaki last-minute cancellation na ho.`
+    : `**Core Discovery Synthesis (Q1 & Q5 — Zero-Discount Strategy):**\n\n1. **Upfront Rate-Card & Scope Lock (+3.8%):** Eliminate post-inspection price shock by showing standardized spare-part and add-on bands at checkout.\n2. **1-Tap Same-Pro Rebook (+3.1%):** Surface a persistent home card to rebook 4.8★+ partners in one tap, paired with Day-75 maintenance reminders.\n3. **Backup Pro Slot Guarantee (+1.8%):** Auto-assign standby partners on peak weekend slots to prevent last-minute cancellations.`;
+}
+
+// Helper to cleanly render **bold** markdown without raw asterisks
+function FormattedText({ text }) {
+  return (
+    <div>
+      {text.split("\n").map((line, idx) => {
+        if (!line.trim()) return <div key={idx} style={{ height: "10px" }} />;
+        const parts = line.split(/(\*\*.*?\*\*)/g);
+        return (
+          <p key={idx} style={{ margin: "0 0 8px 0", lineHeight: "1.6" }}>
+            {parts.map((part, i) =>
+              part.startsWith("**") && part.endsWith("**") ? (
+                <strong key={i} style={{ color: "#0f172a", fontWeight: 700 }}>
+                  {part.slice(2, -2)}
+                </strong>
+              ) : (
+                <span key={i}>{part}</span>
+              )
+            )}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 // ============================================================================
-// 5. MAIN APPLICATION COMPONENT
+// 6. MAIN APP COMPONENT (MODERN SPLIT WORKSPACE)
 // ============================================================================
 export default function App() {
+  const [activeTab, setActiveTab] = useState("opportunity");
   const [langFilter, setLangFilter] = useState("All");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState(
-    "Ask any question below in **English or Hinglish**—or click any of the **8 Case Study Questions** above to inspect drivers, bias math, guardrails, and experiment design."
-  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [replyInHinglish, setReplyInHinglish] = useState(false);
+  const [promptInput, setPromptInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [chatHistory, setChatHistory] = useState([
+    {
+      role: "engine",
+      text: "**Ready.** Ask any question about the reviews (e.g., *highest review*, *negative summary*, *top pain points*) or click any prompt below in **English or Hinglish**.",
+    },
+  ]);
 
-  // Filter evidence dynamically (supports English, Hinglish, category, or quote keywords)
   const filteredEvidence = useMemo(() => {
-    return EVIDENCE_RECORDS.filter((item) => {
-      const matchesLang = langFilter === "All" || item.lang === langFilter;
-      const q = searchTerm.trim().toLowerCase();
-      const matchesSearch =
+    return EVIDENCE_RECORDS.filter((rec) => {
+      const matchLang = langFilter === "All" || rec.lang === langFilter;
+      const q = searchQuery.trim().toLowerCase();
+      const matchText =
         !q ||
-        item.quote.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.friction.toLowerCase().includes(q) ||
-        item.lang.toLowerCase().includes(q);
-      return matchesLang && matchesSearch;
+        rec.quote.toLowerCase().includes(q) ||
+        rec.category.toLowerCase().includes(q) ||
+        rec.friction.toLowerCase().includes(q) ||
+        rec.sentiment.toLowerCase().includes(q);
+      return matchLang && matchText;
     });
-  }, [langFilter, searchTerm]);
+  }, [langFilter, searchQuery]);
 
-  // Ask the Engine Handler (Gemini API + Intelligent Hinglish/English Fallback)
-  const handleAskEngine = async (customPrompt) => {
-    const activePrompt = (customPrompt || question).trim();
-    if (!activePrompt) return;
+  const handleAsk = async (customText) => {
+    const query = (customText || promptInput).trim();
+    if (!query) return;
 
-    if (customPrompt) setQuestion(customPrompt);
+    setPromptInput("");
+    setChatHistory((prev) => [...prev, { role: "user", text: query }]);
     setLoading(true);
 
     const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    const effectiveQuery = replyInHinglish ? `${query} (Reply in clear Hinglish)` : query;
 
-    // If no API key is configured locally, use the rich built-in engine immediately
     if (!apiKey) {
       setTimeout(() => {
-        setAnswer(generateSmartFallback(activePrompt));
+        const reply = getEngineResponse(effectiveQuery, replyInHinglish);
+        setChatHistory((prev) => [...prev, { role: "engine", text: reply }]);
         setLoading(false);
-      }, 300);
+      }, 200);
       return;
     }
 
     try {
-      const systemContext = `
-You are the Urban Company Consumer Growth Discovery Engine.
-Context:
-- Goal: Increase 90-day repeat bookings after core-category anchor bookings (AC/Appliance, Salon, Cleaning, Plumbing, Pest Control).
+      const corpusJson = JSON.stringify(EVIDENCE_RECORDS);
+      const systemPrompt = `You are the Urban Company Consumer Growth Discovery Engine.
+You have full access to the customer review dataset below:
+${corpusJson}
+
+Case Context:
+- Goal: Lift 90-day repeat bookings from 42.0% to ~50.4% after core-category anchor bookings (AC/Appliance, Salon, Cleaning, Plumbing, Pest Control).
 - Exclusions: InstaHelp, redos, warranty claims, refunded bookings.
 - Strict Constraints: NO discounts, NO pricing changes, NO provider pay/management changes.
-- Baseline 90-day repeat rate: 42.0%. Target with product levers: ~50%.
-- Core Levers: (1) Upfront Rate-Card Lock & Quote Transparency (+3.8%), (2) 1-Tap Same-Pro Rebook + Day-75 Smart Nudge (+3.1%), (3) Slot Reliability & Backup Pro (+1.8%).
-- Guardrails: Quote variance <= 15%, CSAT >= 4.7*, Notification opt-out < 2%, Customer cancellation rate, Repeat AOV floor.
-- Language Rule: Detect the user's language. If the user writes in Hinglish (Hindi written in English script) or asks for Hinglish, reply naturally in clear, crisp Hinglish. Otherwise reply in clear English. Keep formatting clean with bullet points and bold numbers.
-      `.trim();
+- Levers: (1) Upfront Rate-Card Lock (+3.8%, 1.35x complaint cap), (2) 1-Tap Same-Pro Rebook + Day-75 Nudge (+3.1%, 2.10x silent churn multiplier), (3) Backup Pro Slot Guarantee (+1.8%).
+- Guardrails: Quote variance <= 15%, CSAT >= 4.7*, Notification opt-out < 2%, Customer cancellation rate, Repeat AOV >= ₹850.
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+Instructions:
+- Answer ANY question directly using the review dataset above (including highest/lowest rated reviews, negative review summaries, pain points, category stats) as well as Q1–Q8 case questions.
+- Language Rule: ${
+        replyInHinglish
+          ? "Reply in natural, crisp Hinglish (Hindi written in English script)."
+          : "Match the user's language—if they ask in Hinglish, reply in Hinglish; if English, reply in English."
+      }
+- Format cleanly with bold headings and concise bullet points.`;
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `${systemContext}\n\nUser Question: ${activePrompt}`,
-                  },
-                ],
-              },
-            ],
+            contents: [{ parts: [{ text: `${systemPrompt}\n\nUser Question: ${query}` }] }],
           }),
         }
       );
+      const data = await res.json();
+      const text =
+        data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+        getEngineResponse(effectiveQuery, replyInHinglish);
 
-      const data = await response.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-      if (text) {
-        setAnswer(text);
-      } else {
-        setAnswer(generateSmartFallback(activePrompt));
-      }
-    } catch (err) {
-      setAnswer(generateSmartFallback(activePrompt));
+      setChatHistory((prev) => [...prev, { role: "engine", text }]);
+    } catch {
+      const fallback = getEngineResponse(effectiveQuery, replyInHinglish);
+      setChatHistory((prev) => [...prev, { role: "engine", text: fallback }]);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.container}>
-        {/* TOP HEADER */}
-        <header style={styles.header}>
-          <div style={styles.badge}>URBAN COMPANY • CONSUMER GROWTH CASE</div>
-          <h1 style={styles.title}>90-Day Repeat Booking Discovery Engine</h1>
-          <p style={styles.subtitle}>
-            Core Categories • Zero-Discount Constraint • English & Hinglish Voice-of-Customer Intelligence
-          </p>
-        </header>
-
-        {/* KEY METRICS STRIP */}
-        <section style={styles.kpiRow}>
-          <div style={styles.kpiCard}>
-            <div style={styles.kpiLabel}>Current 90-Day Repeat</div>
-            <div style={styles.kpiValue}>42.0%</div>
-            <div style={styles.kpiNote}>Excludes redos, warranty & refunds</div>
-          </div>
-          <div style={styles.kpiCard}>
-            <div style={styles.kpiLabel}>Target Repeat Rate</div>
-            <div style={{ ...styles.kpiValue, color: "#0f766e" }}>50.4%</div>
-            <div style={styles.kpiNote}>+8.4% lift via pure product UX</div>
-          </div>
-          <div style={styles.kpiCard}>
-            <div style={styles.kpiLabel}>Guardrail Floor</div>
-            <div style={styles.kpiValue}>4.7★ CSAT</div>
-            <div style={styles.kpiNote}>Quote variance &le; 15%</div>
-          </div>
-        </section>
-
-        {/* SECTION 1: ASK THE ENGINE (VERSATILE ENGLISH + HINGLISH + 8 QUESTIONS) */}
-        <section style={styles.card}>
-          <div style={styles.sectionHeader}>
-            <h2 style={styles.h2}>1. Ask the Engine (English & Hinglish)</h2>
-            <span style={styles.pillInfo}>Supports all 8 Case Questions + Custom Queries</span>
+    <div style={styles.appShell}>
+      {/* TOP BAR */}
+      <header style={styles.topBar}>
+        <div style={styles.topBarInner}>
+          <div>
+            <div style={styles.eyebrow}>URBAN COMPANY • GROWTH DISCOVERY STUDIO</div>
+            <h1 style={styles.mainTitle}>90-Day Repeat Booking Engine</h1>
           </div>
 
-          {/* 8 PRESET QUESTION BUTTONS */}
-          <div style={styles.presetGrid}>
-            {PRESET_QUESTIONS.map((item, idx) => (
+          <div style={styles.kpiStrip}>
+            <div style={styles.kpiPill}>
+              <span style={styles.kpiPillLabel}>Baseline</span>
+              <strong style={styles.kpiPillVal}>42.0%</strong>
+            </div>
+            <div style={{ ...styles.kpiPill, backgroundColor: "#ecfdf5", borderColor: "#a7f3d0" }}>
+              <span style={{ ...styles.kpiPillLabel, color: "#065f46" }}>Target Lift</span>
+              <strong style={{ ...styles.kpiPillVal, color: "#047857" }}>50.4% (+8.4%)</strong>
+            </div>
+            <div style={styles.kpiPill}>
+              <span style={styles.kpiPillLabel}>Constraint</span>
+              <strong style={styles.kpiPillVal}>₹0 Discount</strong>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* SPLIT WORKSPACE: LEFT (EXPLORER) + RIGHT (STICKY ASK ENGINE) */}
+      <main style={styles.workspace}>
+        {/* LEFT PANE */}
+        <section style={styles.leftPane}>
+          {/* CLEAN SEGMENTED TABS */}
+          <div style={styles.tabBar}>
+            {[
+              { id: "opportunity", label: "1. Sizing & Levers" },
+              { id: "evidence", label: "2. Hinglish & English VoC" },
+              { id: "guardrails", label: "3. Guardrails & Rules" },
+            ].map((tab) => (
               <button
-                key={idx}
-                onClick={() => handleAskEngine(item.prompt)}
-                style={styles.presetBtn}
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                style={activeTab === tab.id ? styles.tabActive : styles.tabBtn}
               >
-                {item.label}
+                {tab.label}
               </button>
             ))}
           </div>
 
-          {/* INPUT BOX */}
-          <div style={styles.askRow}>
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAskEngine()}
-              placeholder="Ask anything in English or Hinglish... (e.g., 'Hinglish mein Q1 aur Q5 samjhao')"
-              style={styles.input}
-            />
-            <button
-              onClick={() => handleAskEngine()}
-              disabled={loading}
-              style={styles.primaryBtn}
-            >
-              {loading ? "Analyzing..." : "Ask Engine"}
-            </button>
-          </div>
-
-          {/* ANSWER DISPLAY */}
-          <div style={styles.answerBox}>
-            {answer.split("\n").map((line, i) => (
-              <p key={i} style={styles.answerLine}>
-                {line}
+          {/* TAB 1: OPPORTUNITY & BIAS SIZING */}
+          {activeTab === "opportunity" && (
+            <div style={styles.panelCard}>
+              <h2 style={styles.sectionTitle}>Zero-Discount Growth Levers</h2>
+              <p style={styles.sectionDesc}>
+                Bias-adjusted impact across core categories (AC, Salon, Cleaning, Plumbing, Pest Control).
               </p>
-            ))}
-          </div>
+
+              <div style={styles.leverStack}>
+                {LEVERS.map((item, i) => (
+                  <div key={i} style={styles.leverCard}>
+                    <div style={styles.leverTop}>
+                      <div>
+                        <div style={styles.leverTitle}>{item.title}</div>
+                        <div style={styles.leverSub}>{item.hinglishSub}</div>
+                      </div>
+                      <div style={{ ...styles.liftBadge, color: item.color }}>{item.lift}</div>
+                    </div>
+
+                    <div style={styles.barTrack}>
+                      <div
+                        style={{
+                          ...styles.barFill,
+                          width: `${item.share * 2.5}%`,
+                          backgroundColor: item.color,
+                        }}
+                      />
+                    </div>
+
+                    <div style={styles.leverMeta}>
+                      <span>Friction Share: <strong>{item.share}%</strong></span>
+                      <span>Bias Weight: <strong>{item.multiplier}</strong></span>
+                      <span>Range: <strong>{item.liftRange}</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: HINGLISH & ENGLISH EVIDENCE FEED */}
+          {activeTab === "evidence" && (
+            <div style={styles.panelCard}>
+              <div style={styles.evidenceHeader}>
+                <div>
+                  <h2 style={styles.sectionTitle}>Customer Voice Corpus</h2>
+                  <p style={styles.sectionDesc}>Filter real Hinglish & English friction signals.</p>
+                </div>
+
+                <div style={styles.langToggleGroup}>
+                  {["All", "Hinglish", "English"].map((lang) => (
+                    <button
+                      key={lang}
+                      onClick={() => setLangFilter(lang)}
+                      style={langFilter === lang ? styles.chipActive : styles.chipBtn}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Hinglish or English keywords (e.g., 'gas', 'same', 'slot', 'negative')..."
+                style={styles.searchInput}
+              />
+
+              <div style={styles.quoteList}>
+                {filteredEvidence.map((rec) => (
+                  <div key={rec.id} style={styles.quoteCard}>
+                    <div style={styles.quoteTop}>
+                      <span
+                        style={
+                          rec.sentiment === "Positive" ? styles.badgePos : styles.badgeNeg
+                        }
+                      >
+                        {rec.rating}★ {rec.sentiment}
+                      </span>
+                      <span
+                        style={
+                          rec.lang === "Hinglish"
+                            ? styles.badgeHinglish
+                            : styles.badgeEnglish
+                        }
+                      >
+                        {rec.lang}
+                      </span>
+                      <span style={styles.quoteCat}>{rec.category}</span>
+                      <span style={styles.quoteFriction}>• {rec.friction}</span>
+                    </div>
+                    <p style={styles.quoteBody}>“{rec.quote}”</p>
+                    <div style={styles.quoteFooter}>
+                      {rec.id} • {rec.source}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: GUARDRAILS & EXCLUSIONS */}
+          {activeTab === "guardrails" && (
+            <div style={styles.panelCard}>
+              <h2 style={styles.sectionTitle}>Guardrail Metrics & Scope Rules</h2>
+              <p style={styles.sectionDesc}>
+                Excludes InstaHelp, redos, warranty claims, and refunded bookings.
+              </p>
+
+              <div style={styles.guardrailList}>
+                {GUARDRAILS.map((g, idx) => (
+                  <div key={idx} style={styles.guardrailRow}>
+                    <div style={styles.guardrailLeft}>
+                      <div style={styles.guardrailName}>{g.metric}</div>
+                      <div style={styles.guardrailWhy}>{g.why}</div>
+                    </div>
+                    <div style={styles.guardrailTarget}>{g.target}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* SECTION 2: HINGLISH & ENGLISH EVIDENCE EXPLORER */}
-        <section style={styles.card}>
-          <div style={styles.sectionHeader}>
-            <h2 style={styles.h2}>2. Voice of Customer Feed (Hinglish + English)</h2>
-            <div style={styles.filterGroup}>
-              {["All", "Hinglish", "English"].map((lang) => (
+        {/* RIGHT PANE: STICKY AI CO-PILOT (ENGLISH + HINGLISH + ALL QUESTIONS) */}
+        <aside style={styles.rightPane}>
+          <div style={styles.copilotCard}>
+            <div style={styles.copilotHeader}>
+              <div>
+                <h2 style={styles.copilotTitle}>Ask the Engine</h2>
+                <span style={styles.copilotSub}>Answers reviews, pain points & Q1–Q8</span>
+              </div>
+
+              <button
+                onClick={() => setReplyInHinglish(!replyInHinglish)}
+                style={replyInHinglish ? styles.hinglishModeOn : styles.hinglishModeOff}
+                title="Toggle default reply language"
+              >
+                {replyInHinglish ? "🇮🇳 Hinglish: ON" : "🌐 Auto Language"}
+              </button>
+            </div>
+
+            {/* QUICK QUESTION PILLS */}
+            <div style={styles.qGrid}>
+              {QUICK_PROMPTS.map((q, idx) => (
                 <button
-                  key={lang}
-                  onClick={() => setLangFilter(lang)}
-                  style={
-                    langFilter === lang ? styles.filterBtnActive : styles.filterBtn
-                  }
+                  key={idx}
+                  onClick={() => handleAsk(q.full)}
+                  style={styles.qPill}
                 >
-                  {lang}
+                  {q.short}
                 </button>
               ))}
             </div>
-          </div>
 
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search Hinglish or English quotes (e.g., 'gas', 'same', 'slot', 'AC', 'extra')..."
-            style={{ ...styles.input, width: "100%", marginBottom: "20px" }}
-          />
-
-          <div style={styles.evidenceList}>
-            {filteredEvidence.map((item) => (
-              <div key={item.id} style={styles.evidenceItem}>
-                <div style={styles.evidenceMeta}>
-                  <span
-                    style={
-                      item.lang === "Hinglish"
-                        ? styles.tagHinglish
-                        : styles.tagEnglish
-                    }
-                  >
-                    {item.lang}
-                  </span>
-                  <span style={styles.metaText}>
-                    {item.category} • <strong>{item.friction}</strong>
-                  </span>
-                  <span style={styles.sourceText}>{item.source}</span>
+            {/* CHAT FEED */}
+            <div style={styles.chatBox}>
+              {chatHistory.map((msg, idx) => (
+                <div
+                  key={idx}
+                  style={msg.role === "user" ? styles.userBubble : styles.engineBubble}
+                >
+                  <FormattedText text={msg.text} />
                 </div>
-                <p style={styles.quoteText}>“{item.quote}”</p>
-              </div>
-            ))}
-            {filteredEvidence.length === 0 && (
-              <p style={styles.emptyText}>No matching records found. Try clearing your filter.</p>
-            )}
-          </div>
-        </section>
+              ))}
+              {loading && (
+                <div style={styles.engineBubble}>Analyzing discovery corpus...</div>
+              )}
+            </div>
 
-        {/* SECTION 3: OPPORTUNITY SIZING TABLE */}
-        <section style={styles.card}>
-          <h2 style={styles.h2}>3. Opportunity Sizing & Bias-Adjusted Impact</h2>
-          <div style={{ overflowX: "auto" }}>
-            <table style={styles.table}>
-              <thead>
-                <tr>
-                  <th style={styles.th}>Product Lever (Zero-Discount)</th>
-                  <th style={styles.th}>Friction Share</th>
-                  <th style={styles.th}>Bias Multiplier</th>
-                  <th style={styles.th}>90-Day Lift</th>
-                </tr>
-              </thead>
-              <tbody>
-                {OPPORTUNITY_MATRIX.map((row, idx) => (
-                  <tr key={idx}>
-                    <td style={styles.td}>
-                      <strong>{row.lever}</strong>
-                      <div style={styles.subTd}>{row.hindiLabel}</div>
-                    </td>
-                    <td style={styles.td}>{row.addressableShare}</td>
-                    <td style={styles.td}>{row.biasMultiplier}</td>
-                    <td style={{ ...styles.td, color: "#0f766e", fontWeight: "700" }}>
-                      {row.expectedLift}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* INPUT BAR */}
+            <div style={styles.inputRow}>
+              <input
+                type="text"
+                value={promptInput}
+                onChange={(e) => setPromptInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAsk()}
+                placeholder="Ask anything (e.g., negative reviews summary)..."
+                style={styles.chatInput}
+              />
+              <button
+                onClick={() => handleAsk()}
+                disabled={loading}
+                style={styles.sendBtn}
+              >
+                Ask
+              </button>
+            </div>
           </div>
-        </section>
-      </div>
+        </aside>
+      </main>
     </div>
   );
 }
 
 // ============================================================================
-// 6. CLEAN, HIGH-READABILITY LARGE-FONT STYLES (18PX BASE)
+// 7. CLEAN, LARGE-FONT STUDIO STYLES (18PX BASE)
 // ============================================================================
 const styles = {
-  page: {
-    backgroundColor: "#f8fafc",
+  appShell: {
     minHeight: "100vh",
-    padding: "32px 20px",
+    backgroundColor: "#f6f5f2",
+    color: "#18181b",
     fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    color: "#0f172a",
     fontSize: "18px",
-    lineHeight: "1.6",
   },
-  container: {
-    maxWidth: "980px",
+  topBar: {
+    backgroundColor: "#ffffff",
+    borderBottom: "1px solid #e4e4e7",
+    padding: "22px 28px",
+  },
+  topBarInner: {
+    maxWidth: "1360px",
     margin: "0 auto",
-    display: "flex",
-    flexDirection: "column",
-    gap: "28px",
-  },
-  header: {
-    backgroundColor: "#ffffff",
-    padding: "32px",
-    borderRadius: "16px",
-    border: "1px solid #e2e8f0",
-  },
-  badge: {
-    display: "inline-block",
-    backgroundColor: "#eef2ff",
-    color: "#3730a3",
-    fontWeight: "700",
-    fontSize: "14px",
-    padding: "6px 12px",
-    borderRadius: "8px",
-    letterSpacing: "0.04em",
-    marginBottom: "12px",
-  },
-  title: {
-    fontSize: "32px",
-    fontWeight: "800",
-    margin: "0 0 8px 0",
-    color: "#0f172a",
-    lineHeight: "1.2",
-  },
-  subtitle: {
-    fontSize: "18px",
-    color: "#475569",
-    margin: 0,
-  },
-  kpiRow: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-    gap: "20px",
-  },
-  kpiCard: {
-    backgroundColor: "#ffffff",
-    padding: "24px",
-    borderRadius: "16px",
-    border: "1px solid #e2e8f0",
-  },
-  kpiLabel: {
-    fontSize: "16px",
-    fontWeight: "600",
-    color: "#64748b",
-  },
-  kpiValue: {
-    fontSize: "34px",
-    fontWeight: "800",
-    margin: "6px 0",
-    color: "#1e293b",
-  },
-  kpiNote: {
-    fontSize: "15px",
-    color: "#64748b",
-  },
-  card: {
-    backgroundColor: "#ffffff",
-    padding: "30px",
-    borderRadius: "16px",
-    border: "1px solid #e2e8f0",
-  },
-  sectionHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: "12px",
-    marginBottom: "20px",
+    gap: "16px",
   },
-  h2: {
-    fontSize: "23px",
-    fontWeight: "700",
+  eyebrow: {
+    fontSize: "13px",
+    fontWeight: 700,
+    letterSpacing: "0.06em",
+    color: "#0f766e",
+    marginBottom: "4px",
+  },
+  mainTitle: {
+    fontSize: "28px",
+    fontWeight: 800,
     margin: 0,
-    color: "#0f172a",
+    color: "#18181b",
   },
-  pillInfo: {
-    fontSize: "14px",
-    backgroundColor: "#f1f5f9",
-    color: "#334155",
-    padding: "6px 12px",
-    borderRadius: "20px",
-    fontWeight: "600",
-  },
-  presetGrid: {
+  kpiStrip: {
     display: "flex",
+    gap: "12px",
+    flexWrap: "wrap",
+  },
+  kpiPill: {
+    backgroundColor: "#fafafa",
+    border: "1px solid #e4e4e7",
+    borderRadius: "12px",
+    padding: "10px 16px",
+    display: "flex",
+    flexDirection: "column",
+  },
+  kpiPillLabel: {
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "#71717a",
+  },
+  kpiPillVal: {
+    fontSize: "21px",
+    fontWeight: 800,
+    color: "#18181b",
+  },
+  workspace: {
+    maxWidth: "1360px",
+    margin: "0 auto",
+    padding: "28px",
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(460px, 1fr))",
+    gap: "28px",
+    alignItems: "start",
+  },
+  leftPane: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "20px",
+  },
+  tabBar: {
+    display: "flex",
+    gap: "10px",
+    backgroundColor: "#eae8e3",
+    padding: "6px",
+    borderRadius: "14px",
+    flexWrap: "wrap",
+  },
+  tabBtn: {
+    flex: 1,
+    padding: "12px 16px",
+    fontSize: "17px",
+    fontWeight: 600,
+    border: "none",
+    borderRadius: "10px",
+    backgroundColor: "transparent",
+    color: "#52525b",
+    cursor: "pointer",
+  },
+  tabActive: {
+    flex: 1,
+    padding: "12px 16px",
+    fontSize: "17px",
+    fontWeight: 700,
+    border: "none",
+    borderRadius: "10px",
+    backgroundColor: "#ffffff",
+    color: "#18181b",
+    boxShadow: "0 2px 6px rgba(0,0,0,0.06)",
+    cursor: "pointer",
+  },
+  panelCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: "18px",
+    padding: "28px",
+    border: "1px solid #e4e4e7",
+  },
+  sectionTitle: {
+    fontSize: "24px",
+    fontWeight: 800,
+    margin: "0 0 6px 0",
+  },
+  sectionDesc: {
+    fontSize: "17px",
+    color: "#52525b",
+    margin: "0 0 22px 0",
+  },
+  leverStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "18px",
+  },
+  leverCard: {
+    padding: "20px",
+    borderRadius: "14px",
+    backgroundColor: "#fafafa",
+    border: "1px solid #e4e4e7",
+  },
+  leverTop: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: "12px",
+    marginBottom: "12px",
+  },
+  leverTitle: {
+    fontSize: "19px",
+    fontWeight: 700,
+    color: "#18181b",
+  },
+  leverSub: {
+    fontSize: "16px",
+    color: "#52525b",
+    marginTop: "2px",
+  },
+  liftBadge: {
+    fontSize: "22px",
+    fontWeight: 800,
+    backgroundColor: "#ffffff",
+    padding: "6px 14px",
+    borderRadius: "10px",
+    border: "1px solid #e4e4e7",
+  },
+  barTrack: {
+    height: "10px",
+    backgroundColor: "#e4e4e7",
+    borderRadius: "999px",
+    overflow: "hidden",
+    marginBottom: "12px",
+  },
+  barFill: {
+    height: "100%",
+    borderRadius: "999px",
+  },
+  leverMeta: {
+    display: "flex",
+    justifyContent: "space-between",
     flexWrap: "wrap",
     gap: "10px",
-    marginBottom: "18px",
-  },
-  presetBtn: {
-    backgroundColor: "#f1f5f9",
-    color: "#1e293b",
-    border: "1px solid #cbd5e1",
-    borderRadius: "10px",
-    padding: "10px 14px",
     fontSize: "15px",
-    fontWeight: "600",
-    cursor: "pointer",
+    color: "#52525b",
   },
-  askRow: {
+  evidenceHeader: {
     display: "flex",
-    gap: "12px",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     flexWrap: "wrap",
-    marginBottom: "18px",
+    gap: "12px",
   },
-  input: {
-    flex: "1 1 320px",
-    padding: "14px 16px",
-    fontSize: "18px",
-    borderRadius: "12px",
-    border: "2px solid #cbd5e1",
-    outline: "none",
-    boxSizing: "border-box",
-  },
-  primaryBtn: {
-    backgroundColor: "#1d4ed8",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "12px",
-    padding: "14px 26px",
-    fontSize: "18px",
-    fontWeight: "700",
-    cursor: "pointer",
-  },
-  answerBox: {
-    backgroundColor: "#f8fafc",
-    borderLeft: "5px solid #1d4ed8",
-    padding: "20px 24px",
-    borderRadius: "10px",
-    fontSize: "18px",
-    color: "#1e293b",
-  },
-  answerLine: {
-    margin: "0 0 10px 0",
-  },
-  filterGroup: {
+  langToggleGroup: {
     display: "flex",
     gap: "8px",
   },
-  filterBtn: {
-    padding: "8px 16px",
+  chipBtn: {
+    padding: "8px 14px",
     fontSize: "16px",
-    fontWeight: "600",
+    fontWeight: 600,
     borderRadius: "10px",
-    border: "1px solid #cbd5e1",
+    border: "1px solid #d4d4d8",
     backgroundColor: "#ffffff",
-    color: "#334155",
     cursor: "pointer",
   },
-  filterBtnActive: {
-    padding: "8px 16px",
+  chipActive: {
+    padding: "8px 14px",
     fontSize: "16px",
-    fontWeight: "700",
+    fontWeight: 700,
     borderRadius: "10px",
-    border: "1px solid #0f172a",
-    backgroundColor: "#0f172a",
+    border: "1px solid #18181b",
+    backgroundColor: "#18181b",
     color: "#ffffff",
     cursor: "pointer",
   },
-  evidenceList: {
+  searchInput: {
+    width: "100%",
+    padding: "14px 16px",
+    fontSize: "18px",
+    borderRadius: "12px",
+    border: "1px solid #d4d4d8",
+    marginBottom: "18px",
+    boxSizing: "border-box",
+  },
+  quoteList: {
     display: "flex",
     flexDirection: "column",
-    gap: "16px",
+    gap: "14px",
+    maxHeight: "540px",
+    overflowY: "auto",
   },
-  evidenceItem: {
-    padding: "20px",
-    borderRadius: "12px",
-    backgroundColor: "#f8fafc",
-    border: "1px solid #e2e8f0",
+  quoteCard: {
+    padding: "18px",
+    borderRadius: "14px",
+    backgroundColor: "#fafafa",
+    border: "1px solid #e4e4e7",
   },
-  evidenceMeta: {
+  quoteTop: {
     display: "flex",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: "10px",
-    marginBottom: "10px",
+    gap: "8px",
+    marginBottom: "8px",
   },
-  tagHinglish: {
+  badgePos: {
+    backgroundColor: "#dcfce7",
+    color: "#166534",
+    fontWeight: 700,
+    fontSize: "14px",
+    padding: "3px 10px",
+    borderRadius: "6px",
+  },
+  badgeNeg: {
+    backgroundColor: "#fee2e2",
+    color: "#991b1b",
+    fontWeight: 700,
+    fontSize: "14px",
+    padding: "3px 10px",
+    borderRadius: "6px",
+  },
+  badgeHinglish: {
     backgroundColor: "#fef3c7",
     color: "#92400e",
-    fontWeight: "700",
+    fontWeight: 700,
     fontSize: "14px",
-    padding: "4px 10px",
+    padding: "3px 10px",
     borderRadius: "6px",
   },
-  tagEnglish: {
+  badgeEnglish: {
     backgroundColor: "#e0e7ff",
     color: "#3730a3",
-    fontWeight: "700",
+    fontWeight: 700,
     fontSize: "14px",
-    padding: "4px 10px",
+    padding: "3px 10px",
     borderRadius: "6px",
   },
-  metaText: {
-    fontSize: "16px",
-    color: "#334155",
-  },
-  sourceText: {
+  quoteCat: {
     fontSize: "15px",
-    color: "#64748b",
-    marginLeft: "auto",
+    fontWeight: 700,
+    color: "#27272a",
   },
-  quoteText: {
+  quoteFriction: {
+    fontSize: "15px",
+    color: "#71717a",
+  },
+  quoteBody: {
+    fontSize: "18px",
+    lineHeight: "1.55",
+    margin: "0 0 8px 0",
+    color: "#18181b",
+  },
+  quoteFooter: {
+    fontSize: "14px",
+    color: "#71717a",
+  },
+  guardrailList: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "14px",
+  },
+  guardrailRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "16px",
+    padding: "18px",
+    borderRadius: "14px",
+    backgroundColor: "#fafafa",
+    border: "1px solid #e4e4e7",
+  },
+  guardrailLeft: {
+    flex: 1,
+  },
+  guardrailName: {
+    fontSize: "19px",
+    fontWeight: 700,
+    marginBottom: "4px",
+  },
+  guardrailWhy: {
+    fontSize: "16px",
+    color: "#52525b",
+  },
+  guardrailTarget: {
+    fontSize: "20px",
+    fontWeight: 800,
+    color: "#0f766e",
+    backgroundColor: "#ecfdf5",
+    padding: "8px 14px",
+    borderRadius: "10px",
+    whiteSpace: "nowrap",
+  },
+  rightPane: {
+    position: "sticky",
+    top: "24px",
+  },
+  copilotCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: "18px",
+    padding: "24px",
+    border: "1px solid #e4e4e7",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.04)",
+  },
+  copilotHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "12px",
+    marginBottom: "16px",
+  },
+  copilotTitle: {
+    fontSize: "22px",
+    fontWeight: 800,
     margin: 0,
-    fontSize: "18px",
-    color: "#0f172a",
   },
-  emptyText: {
-    fontSize: "18px",
-    color: "#64748b",
-    textAlign: "center",
-    padding: "20px",
+  copilotSub: {
+    fontSize: "15px",
+    color: "#71717a",
   },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-    marginTop: "14px",
+  hinglishModeOff: {
+    padding: "8px 12px",
+    fontSize: "14px",
+    fontWeight: 700,
+    borderRadius: "10px",
+    border: "1px solid #d4d4d8",
+    backgroundColor: "#fafafa",
+    cursor: "pointer",
+  },
+  hinglishModeOn: {
+    padding: "8px 12px",
+    fontSize: "14px",
+    fontWeight: 700,
+    borderRadius: "10px",
+    border: "1px solid #d97706",
+    backgroundColor: "#fef3c7",
+    color: "#92400e",
+    cursor: "pointer",
+  },
+  qGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, 1fr)",
+    gap: "8px",
+    marginBottom: "16px",
+  },
+  qPill: {
+    textAlign: "left",
+    padding: "10px 12px",
+    fontSize: "15px",
+    fontWeight: 600,
+    borderRadius: "10px",
+    border: "1px solid #e4e4e7",
+    backgroundColor: "#f8fafc",
+    color: "#1e293b",
+    cursor: "pointer",
+  },
+  chatBox: {
+    backgroundColor: "#f8fafc",
+    borderRadius: "14px",
+    padding: "16px",
+    minHeight: "260px",
+    maxHeight: "380px",
+    overflowY: "auto",
+    display: "flex",
+    flexDirection: "column",
+    gap: "12px",
+    marginBottom: "14px",
+    border: "1px solid #e4e4e7",
+  },
+  userBubble: {
+    alignSelf: "flex-end",
+    backgroundColor: "#18181b",
+    color: "#ffffff",
+    padding: "12px 16px",
+    borderRadius: "14px 14px 4px 14px",
+    maxWidth: "88%",
     fontSize: "17px",
   },
-  th: {
-    textAlign: "left",
-    padding: "14px",
-    backgroundColor: "#f1f5f9",
-    borderBottom: "2px solid #cbd5e1",
-    fontSize: "16px",
+  engineBubble: {
+    alignSelf: "flex-start",
+    backgroundColor: "#ffffff",
+    color: "#18181b",
+    padding: "14px 16px",
+    borderRadius: "14px 14px 14px 4px",
+    border: "1px solid #e4e4e7",
+    maxWidth: "96%",
+    fontSize: "17px",
   },
-  td: {
-    padding: "16px 14px",
-    borderBottom: "1px solid #e2e8f0",
-    verticalAlign: "top",
+  inputRow: {
+    display: "flex",
+    gap: "10px",
   },
-  subTd: {
-    fontSize: "15px",
-    color: "#64748b",
-    marginTop: "4px",
+  chatInput: {
+    flex: 1,
+    padding: "14px 16px",
+    fontSize: "18px",
+    borderRadius: "12px",
+    border: "2px solid #d4d4d8",
+    outline: "none",
+  },
+  sendBtn: {
+    padding: "14px 22px",
+    fontSize: "18px",
+    fontWeight: 700,
+    borderRadius: "12px",
+    border: "none",
+    backgroundColor: "#0f766e",
+    color: "#ffffff",
+    cursor: "pointer",
   },
 };
